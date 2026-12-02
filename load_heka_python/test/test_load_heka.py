@@ -18,7 +18,7 @@ class TestFiles:
 
     @pytest.fixture
     def base_path(self):
-        return r"C:\fMRIData\git-repo\load-heka-python\ee_test_files\stim_extraction"
+        return Path(__file__).resolve().parents[2] / "ee_test_files" / "stim_extraction"
 
     def test_f1_v2x90_2(self, base_path):
 
@@ -372,4 +372,30 @@ class TestFiles:
             channel_idx=0,
             include_stim_protocol=True,
             stim_channel_idx=0,
+        )
+
+    def test_f17_1_6_0(self, base_path):
+        """Compare all five exported series from PatchMaster Next 1.6.0, build 1066."""
+        version = "f17_1.6.0_[Build 1066]"
+        group_num_series_num_to_test = [["1", "1"], ["1", "2"], ["1", "4"], ["1", "5"]]
+        # PatchMaster exports omit the 5 ms start offset stored in this file.
+        heka_reader_tester(
+            base_path, version, group_num_series_num_to_test, dp_thr=1e-04, assert_time=False,
+        )
+        heka_reader_tester(base_path, version, [["1", "3"]], dp_thr=1e-04)
+
+    def test_f18_v2x90_2_interleaved_extra_channels(self, base_path):
+        """
+        Check the interleaved recording with a partial final block (non-zero remainder).
+
+        For this fixture, the Adc-0 time/data/stimulus columns were removed from the
+        ASCII exports so the existing helper can compare I-mon and, where present,
+        V-mon. The original .dat file is intact; the extra Adc-0 channel is not tested.
+        Group 2, series 4 exports NaN stimuli, so stimulus comparison is disabled there.
+        """
+        version = "f18_v2x90.2_interleaved_extra_channels"
+        group_num_series_num_to_test = [["1", "1"], ["1", "7"], ["1", "14"], ["2", "8"]]
+        heka_reader_tester(base_path, version, group_num_series_num_to_test, dp_thr=1e-03)
+        heka_reader_tester(
+            base_path, version, [["2", "4"]], dp_thr=1e-03, include_stim_protocol=False,
         )
