@@ -282,7 +282,10 @@ class StimSegment:
         return self.handle_holding(ramp)
 
     def handle_holding(self, data):
-        if self.use_relative or self.voltage_idx == 1:
+        if self.voltage_idx == 1:
+            # Holding is the amplitude source; ignore the stored numeric amplitude.
+            return np.full_like(data, self.holding, dtype=np.float64)
+        elif self.use_relative:
             return data + self.holding
         else:
             return data
